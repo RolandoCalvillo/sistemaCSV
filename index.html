@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Asesores</title>
+    <!-- Incluyendo la biblioteca de íconos Lucide para los iconos de la interfaz de usuario -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        /* Estilos generales y tipografía */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+            color: #334e68;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Contenedor principal de la aplicación */
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            background: #ffffff;
+            padding: 2.5rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            transition: opacity 0.5s ease-in-out;
+            display: none;
+        }
+        .container.visible {
+            display: block;
+        }
+        
+        h1 {
+            color: #1a202c;
+            text-align: center;
+            margin-bottom: 2rem;
+            font-size: 2.2rem;
+        }
+        
+        /* Barra de acciones y botones */
+        .actions-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            gap: 1rem;
+        }
+        .actions-bar .left, .actions-bar .right {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .actions-bar .left {
+            align-items: center;
+        }
+        button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        button:disabled {
+            background-color: #e9ecef !important;
+            color: #adb5bd !important;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+        .button-primary {
+            background-color: #3498db;
+            color: #fff;
+        }
+        .button-primary:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+        }
+        .button-secondary {
+            background-color: #e9ecef;
+            color: #334e68;
+        }
+        .button-secondary:hover {
+            background-color: #dae1e8;
+            transform: translateY(-2px);
+        }
+        #file-input {
+            display: none;
+        }
+        .button-danger {
+            background-color: #e74c3c;
+            color: #fff;
+        }
+        .button-danger:hover {
+            background-color: #c0392b;
+            transform: translateY(-2px);
+        }
+
+        /* Campo de búsqueda */
+        #search-input {
+            width: 100%;
+            max-width: 300px;
+            padding: 0.75rem 1rem;
+            border: 1px solid #cbd5e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+        #search-input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        
+        /* Tabla de datos */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: #ffffff;
+        }
+        thead {
+            background-color: #f8f9fa;
+        }
+        th, td {
+            text-align: left;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        th {
+            color: #4a5568;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            cursor: pointer;
+            position: relative;
+        }
+        th:hover {
+            background-color: #f0f4f8;
+        }
+        th .filter-icon {
+            position: absolute;
+            right: 0.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 1rem;
+            height: 1rem;
+            opacity: 0.5;
+            transition: opacity 0.2s;
+        }
+        th:hover .filter-icon {
+            opacity: 1;
+        }
+        tr:hover {
+            background-color: #f7fafc;
+        }
+        .edit-mode td {
+            background-color: #fffbe6; /* Color amarillo claro para edición */
+        }
+        td input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0.5rem;
+            border: 1px solid #cbd5e0;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        .action-cell {
+            text-align: center;
+        }
+        .action-cell button {
+            padding: 0.5rem; /* Ajuste para íconos */
+            min-width: 2.5rem;
+            min-height: 2.5rem;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        /* Mensajes de estado - Ahora con posición fija */
+        .message-box {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 600;
+            z-index: 1000;
+            max-width: 300px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            animation: slideDown 0.5s ease-out;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .message-success {
+            background-color: #e6ffed;
+            color: #2f855a;
+            border: 1px solid #b2f5b8;
+        }
+        .message-error {
+            background-color: #fff5f5;
+            color: #e53e3e;
+            border: 1px solid #feb2b2;
+        }
+        .message-info {
+            background-color: #ebf8ff;
+            color: #2b6cb0;
+            border: 1px solid #90cdf4;
+        }
+
+        /* Estilos de las categorías de columnas */
+        .category-datos {
+            background-color: #e3f2fd; /* Azul claro */
+        }
+        .category-opcionales {
+            background-color: #e8f5e9; /* Verde claro */
+        }
+        .category-usuario {
+            background-color: #ffedc7; /* Naranja claro */
+        }
+
+        /* Estilos para el formulario de login y modal de añadir */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(45, 62, 80, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 0.5s ease-in-out;
+            visibility: hidden;
+            opacity: 0;
+        }
+        .modal.visible {
+            visibility: visible;
+            opacity: 1;
+        }
+        .modal-card {
+            background: #ffffff;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        .modal-card h2 {
+            margin-top: 0;
+            margin-bottom: 1.5rem;
+            color: #1a202c;
+        }
+        .modal-card p {
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+        }
+        .modal-card input {
+            width: calc(100% - 2rem);
+            padding: 1rem;
+            border: 1px solid #cbd5e0;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: 1rem;
+        }
+        .modal-card .message {
+            color: #e53e3e;
+            font-size: 0.9rem;
+            margin-top: -0.5rem;
+            margin-bottom: 1rem;
+            height: 1.5rem;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+        .modal-close-btn {
+            background-color: #e74c3c;
+            color: #fff;
+        }
+
+        /* Estilos para la vista de Asesor */
+        #asesor-view {
+            padding: 2rem;
+            text-align: left;
+        }
+        .asesor-info-item {
+            background-color: #e9f5ff;
+            border: 1px solid #cce5ff;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .asesor-info-item .label {
+            font-weight: 600;
+            color: #2c5282;
+            min-width: 100px;
+        }
+        .asesor-info-item .value {
+            color: #4a5568;
+        }
+
+
+        /* Animación para el mensaje de notificación */
+        @keyframes slideDown {
+            from {
+                transform: translateY(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        /* Media Queries para responsividad */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1.5rem;
+            }
+            h1 {
+                font-size: 1.8rem;
+                margin-bottom: 1rem;
+            }
+            .actions-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .actions-bar .left, .actions-bar .right {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0.5rem;
+            }
+            button {
+                width: 100%;
+            }
+            #search-input {
+                max-width: 100%;
+            }
+            .message-box {
+                bottom: auto;
+                top: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Modal de inicio de sesión -->
+    <div id="login-modal" class="modal visible">
+        <div class="modal-card">
+            <h2>Acceder</h2>
+            <input type="text" id="username-input" placeholder="Nombre de usuario" />
+            <div id="login-message" class="message"></div>
+            <button id="login-btn" class="button-primary">Acceder</button>
+        </div>
+    </div>
+    
+    <!-- Modal para añadir nuevo usuario -->
+    <div id="add-modal" class="modal">
+        <div class="modal-card">
+            <h2>Añadir Nuevo Asesor</h2>
+            <input type="text" id="new-nombre" placeholder="Nombre" />
+            <input type="email" id="new-email" placeholder="Email" />
+            <input type="text" id="new-usuario" placeholder="Usuario" />
+            <input type="tel" id="new-telefono" placeholder="Teléfono" />
+            <input type="text" id="new-area" placeholder="Área" />
+            <div id="add-message" class="message"></div>
+            <div class="modal-actions">
+                <button id="modal-cancel-btn" class="button-secondary">Cancelar</button>
+                <button id="modal-save-btn" class="button-primary">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para confirmar eliminación -->
+    <div id="delete-modal" class="modal">
+        <div class="modal-card">
+            <h2>Confirmar eliminación</h2>
+            <p id="delete-message">¿Estás seguro de que deseas eliminar a este asesor?</p>
+            <div class="modal-actions">
+                <button id="delete-cancel-btn" class="button-secondary">Cancelar</button>
+                <button id="delete-confirm-btn" class="button-danger">Sí, Eliminar</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Contenedor principal de la aplicación, visible después del login -->
+    <div id="app-container" class="container">
+        <div class="actions-bar">
+            <!-- MOVE: Botón de Volver al Login movido a la izquierda -->
+            <div class="left">
+                 <button id="logout-btn" class="button-secondary">
+                     <i data-lucide="log-out"></i>Volver al Login
+                 </button>
+                <button id="undo-btn" class="button-secondary" disabled>
+                    <i data-lucide="undo-2"></i>Deshacer
+                </button>
+                <button id="import-btn" class="button-primary">
+                    <i data-lucide="file-input"></i>Importar CSV
+                </button>
+                <input type="file" id="file-input" accept=".csv" />
+                <button id="export-btn" class="button-secondary">
+                    <i data-lucide="file-output"></i>Exportar CSV
+                </button>
+                <button id="add-btn" class="button-primary">
+                    <i data-lucide="user-plus"></i>Añadir Nuevo
+                </button>
+                <button id="clear-all-btn" class="button-danger">
+                    <i data-lucide="trash-2"></i>Vaciar Tabla
+                </button>
+            </div>
+            <div class="right">
+                <input type="text" id="search-input" placeholder="Buscar asesor..." />
+            </div>
+        </div>
+        <h1>Gestión de Asesores (Modo Admin)</h1>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th data-field="Nombre" class="category-datos">
+                            Nombre
+                            <i data-lucide="arrow-down-up" class="filter-icon"></i>
+                        </th>
+                        <th data-field="Email" class="category-datos">
+                            Email
+                            <i data-lucide="arrow-down-up" class="filter-icon"></i>
+                        </th>
+                        <th data-field="Usuario" class="category-usuario">
+                            Usuario
+                            <i data-lucide="arrow-down-up" class="filter-icon"></i>
+                        </th>
+                        <th data-field="Telefono" class="category-opcionales">
+                            Teléfono
+                            <i data-lucide="arrow-down-up" class="filter-icon"></i>
+                        </th>
+                        <th data-field="Área" class="category-opcionales">
+                            Área
+                            <i data-lucide="arrow-down-up" class="filter-icon"></i>
+                        </th>
+                        <th class="action-cell">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="asesor-table-body">
+                    <!-- Los datos de los asesores se renderizarán aquí -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- NEW: Contenedor para la vista del Asesor (solo lectura) -->
+    <div id="asesor-view" class="container">
+        <div class="actions-bar" style="justify-content: flex-start;">
+            <!-- MOVE: Botón de Volver al Login movido a la izquierda -->
+            <button id="asesor-logout-btn" class="button-secondary">
+                <i data-lucide="log-out"></i>Volver al Login
+            </button>
+        </div>
+        <h1 id="asesor-view-title">Bienvenido, [Nombre del Asesor]</h1>
+        <div id="asesor-data-container">
+            <!-- Los datos del asesor se renderizarán aquí -->
+        </div>
+    </div>
+
+    <!-- Se mueve la caja de mensajes fuera del contenedor principal para que la posición fija funcione correctamente -->
+    <div id="message-area" class="message-box" style="display: none;"></div>
+
+    <script>
+        // La base de datos se inicializa como un array de objetos
+        let database = [];
+        // Se guarda una copia de la base de datos original para la función de ordenación
+        let originalDatabase = [];
+        let asesorToDelete = null; // Variable para almacenar temporalmente el asesor a eliminar
+
+        // Historial de acciones para la funcionalidad de "deshacer"
+        let history = [];
+        const HISTORY_LIMIT = 15;
+
+        // Se definen las cabeceras requeridas para la validación del CSV
+        const REQUIRED_HEADERS = ['Nombre', 'Email', 'Usuario', 'Telefono', 'Área'];
+
+        // Se obtienen las referencias a los elementos del DOM
+        const appContainer = document.getElementById('app-container');
+        const asesorView = document.getElementById('asesor-view');
+        const asesorViewTitle = document.getElementById('asesor-view-title');
+        const asesorDataContainer = document.getElementById('asesor-data-container');
+        const loginModal = document.getElementById('login-modal');
+        const addModal = document.getElementById('add-modal');
+        const deleteModal = document.getElementById('delete-modal');
+        const usernameInput = document.getElementById('username-input');
+        const loginBtn = document.getElementById('login-btn');
+        const loginMessage = document.getElementById('login-message');
+        const tableBody = document.getElementById('asesor-table-body');
+        const undoBtn = document.getElementById('undo-btn');
+        const importBtn = document.getElementById('import-btn');
+        const fileInput = document.getElementById('file-input');
+        const exportBtn = document.getElementById('export-btn');
+        const addBtn = document.getElementById('add-btn');
+        const clearAllBtn = document.getElementById('clear-all-btn');
+        const messageArea = document.getElementById('message-area');
+        const searchInput = document.getElementById('search-input');
+        const tableHeaders = document.querySelectorAll('th[data-field]');
+        const modalCancelBtn = document.getElementById('modal-cancel-btn');
+        const modalSaveBtn = document.getElementById('modal-save-btn');
+        const deleteCancelBtn = document.getElementById('delete-cancel-btn');
+        const deleteConfirmBtn = document.getElementById('delete-confirm-btn');
+        const logoutBtn = document.getElementById('logout-btn');
+        const asesorLogoutBtn = document.getElementById('asesor-logout-btn');
+        const deleteMessage = document.getElementById('delete-message');
+        
+        // Elementos del formulario modal de añadir
+        const newNombre = document.getElementById('new-nombre');
+        const newEmail = document.getElementById('new-email');
+        const newUsuario = document.getElementById('new-usuario');
+        const newTelefono = document.getElementById('new-telefono');
+        const newArea = document.getElementById('new-area');
+        const addMessage = document.getElementById('add-message');
+
+        // Estado para la ordenación de la tabla
+        let sortDirection = {};
+
+        // Función para mostrar mensajes al usuario
+        const showMessage = (message, type = 'success') => {
+            messageArea.textContent = message;
+            messageArea.className = `message-box message-${type}`;
+            messageArea.style.display = 'block';
+            setTimeout(() => {
+                messageArea.style.display = 'none';
+            }, 5000);
+        };
+
+        // Función para guardar los datos en localStorage
+        const saveDatabase = () => {
+            localStorage.setItem('asesoresDB', JSON.stringify(database));
+        };
+
+        // Función para cargar los datos desde localStorage
+        const loadDatabase = () => {
+            const savedData = localStorage.getItem('asesoresDB');
+            if (savedData) {
+                database = JSON.parse(savedData);
+            } else {
+                database = [
+                    { Nombre: 'Juan Pérez', Email: 'juan.perez@ejemplo.com', Usuario: 'jperez', Telefono: '55-1234-5678', Área: 'Ventas' },
+                    { Nombre: 'María Gómez', Email: 'maria.gomez@ejemplo.com', Usuario: 'mgomez', Telefono: '55-8765-4321', Área: 'Soporte' },
+                    { Nombre: 'Carlos López', Email: 'carlos.lopez@ejemplo.com', Usuario: 'clopez', Telefono: '55-1122-3344', Área: 'Marketing' },
+                ];
+            }
+            // Se guarda la copia de la base de datos original para la ordenación
+            originalDatabase = [...database];
+        };
+
+        // Función para renderizar la tabla con los datos actuales
+        const renderTable = () => {
+            tableBody.innerHTML = '';
+            
+            const searchTerm = searchInput.value.toLowerCase();
+            const filteredData = database.filter(asesor => 
+                Object.values(asesor).some(value => 
+                    value.toString().toLowerCase().includes(searchTerm)
+                )
+            );
+
+            filteredData.forEach((asesor, index) => {
+                const row = document.createElement('tr');
+                // Se utiliza el Usuario como identificador único para el índice de datos
+                row.dataset.usuario = asesor.Usuario;
+                
+                REQUIRED_HEADERS.forEach(header => {
+                    const cell = document.createElement('td');
+                    cell.textContent = asesor[header];
+                    cell.dataset.field = header;
+                    row.appendChild(cell);
+                });
+                
+                const actionCell = document.createElement('td');
+                actionCell.classList.add('action-cell');
+
+                const editBtn = document.createElement('button');
+                editBtn.classList.add('button-secondary');
+                editBtn.innerHTML = '<i data-lucide="pencil" class="lucide"></i>';
+                editBtn.onclick = () => toggleEdit(row, editBtn, asesor); // Se pasa el botón a la función
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.classList.add('button-danger');
+                deleteBtn.innerHTML = '<i data-lucide="trash-2" class="lucide"></i>';
+                deleteBtn.onclick = () => showDeleteModal(asesor);
+
+                actionCell.appendChild(editBtn);
+                actionCell.appendChild(deleteBtn);
+                row.appendChild(actionCell);
+                tableBody.appendChild(row);
+            });
+            
+            lucide.createIcons();
+            
+            tableHeaders.forEach(th => {
+                const icon = th.querySelector('.filter-icon');
+                const field = th.dataset.field;
+                if (sortDirection[field] === 'asc') {
+                    icon.setAttribute('data-lucide', 'arrow-up');
+                } else if (sortDirection[field] === 'desc') {
+                    icon.setAttribute('data-lucide', 'arrow-down');
+                } else {
+                    icon.setAttribute('data-lucide', 'arrow-down-up');
+                }
+            });
+            lucide.createIcons();
+        };
+
+        // Función para grabar una acción en el historial
+        const recordAction = (action) => {
+            history.push(action);
+            if (history.length > HISTORY_LIMIT) {
+                history.shift(); // Elimina la acción más antigua
+            }
+            updateUndoButtonState();
+        };
+
+        // Función para actualizar el estado del botón de deshacer
+        const updateUndoButtonState = () => {
+            undoBtn.disabled = history.length === 0;
+        };
+        
+        // Función para añadir una nueva fila a través del modal
+        const addNewUser = () => {
+            const nuevoAsesor = {
+                Nombre: newNombre.value.trim(),
+                Email: newEmail.value.trim(),
+                Usuario: newUsuario.value.trim(),
+                Telefono: newTelefono.value.trim(),
+                Área: newArea.value.trim()
+            };
+            
+            if (nuevoAsesor.Nombre === '' || nuevoAsesor.Usuario === '' || nuevoAsesor.Email === '') {
+                addMessage.textContent = 'Nombre, Usuario y Email son campos obligatorios.';
+                return;
+            }
+            
+            if (database.some(asesor => asesor.Usuario === nuevoAsesor.Usuario)) {
+                addMessage.textContent = 'El nombre de usuario ya existe.';
+                return;
+            }
+            
+            database.push(nuevoAsesor);
+            recordAction({ type: 'add', asesor: nuevoAsesor });
+            saveDatabase();
+            renderTable();
+            addModal.classList.remove('visible');
+            addMessage.textContent = '';
+            newNombre.value = '';
+            newEmail.value = '';
+            newUsuario.value = '';
+            newTelefono.value = '';
+            newArea.value = '';
+            showMessage('Nuevo asesor añadido con éxito.', 'success');
+        };
+
+        // Función para mostrar el modal de confirmación de eliminación
+        const showDeleteModal = (asesor) => {
+            asesorToDelete = asesor;
+            if (asesor) {
+                deleteMessage.textContent = `¿Estás seguro de que deseas eliminar al usuario "${asesor.Usuario}"?`;
+            } else {
+                deleteMessage.textContent = 'Estás a punto de eliminar TODOS los datos de la tabla. ¿Estás seguro?';
+            }
+            deleteModal.classList.add('visible');
+        };
+
+        // Lógica para eliminar el asesor una vez confirmada la acción
+        const confirmDelete = () => {
+            if (asesorToDelete) {
+                // Guarda una copia del asesor antes de eliminarlo
+                const asesorCopy = { ...asesorToDelete };
+                database = database.filter(asesor => asesor.Usuario !== asesorToDelete.Usuario);
+                recordAction({ type: 'delete', asesor: asesorCopy });
+                showMessage(`El usuario "${asesorToDelete.Usuario}" ha sido eliminado con éxito.`, 'success');
+            } else {
+                // Guarda una copia de toda la base de datos antes de vaciarla
+                const oldDatabase = [...database];
+                database = [];
+                recordAction({ type: 'clear', data: oldDatabase });
+                showMessage('Todos los datos han sido eliminados con éxito.', 'success');
+            }
+            saveDatabase();
+            renderTable();
+            deleteModal.classList.remove('visible');
+            asesorToDelete = null;
+        };
+
+        // Función para alternar el modo de edición de una fila
+        const toggleEdit = (row, editBtn, asesor) => {
+            const isEditing = row.classList.contains('edit-mode');
+
+            if (isEditing) {
+                const inputs = row.querySelectorAll('input');
+                let updatedAsesor = {};
+                let hasChanges = false;
+                
+                inputs.forEach(input => {
+                    const field = input.dataset.field;
+                    const value = input.value.trim();
+                    
+                    if (value === '') {
+                         showMessage(`El campo "${field}" no puede estar vacío.`, 'error');
+                         return;
+                    }
+                    
+                    if (asesor[field] !== value) {
+                        updatedAsesor[field] = value;
+                        hasChanges = true;
+                    }
+                });
+
+                if (hasChanges) {
+                    const asesorIndex = database.findIndex(a => a.Usuario === asesor.Usuario);
+                    if (asesorIndex !== -1) {
+                        // Guarda la instantánea original del asesor para el undo
+                        const oldAsesor = { ...database[asesorIndex] };
+                        database[asesorIndex] = { ...database[asesorIndex], ...updatedAsesor };
+                        recordAction({ type: 'edit', oldAsesor, newAsesor: updatedAsesor });
+                        saveDatabase();
+                        showMessage('Datos del asesor actualizados con éxito.', 'success');
+                    }
+                }
+                
+                row.classList.remove('edit-mode');
+                editBtn.innerHTML = '<i data-lucide="pencil" class="lucide"></i>'; // Restaura el icono original
+                renderTable();
+            } else {
+                const cells = row.querySelectorAll('td');
+                cells.forEach(cell => {
+                    if (cell.dataset.field) {
+                        const originalValue = cell.textContent;
+                        cell.innerHTML = '';
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.value = originalValue;
+                        input.dataset.field = cell.dataset.field;
+                        if (cell.dataset.field === 'Usuario') {
+                            input.disabled = true; // El usuario es la clave, no se puede editar
+                        }
+                        cell.appendChild(input);
+                    }
+                });
+
+                row.classList.add('edit-mode');
+                editBtn.innerHTML = '<i data-lucide="check" class="lucide"></i>'; // Cambia el icono a "guardar"
+            }
+            lucide.createIcons();
+        };
+
+        // NEW: Función para leer y decodificar el archivo CSV de forma robusta
+        const readCSVFile = (file) => {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+
+                reader.onload = (e) => {
+                    const arrayBuffer = e.target.result;
+                    let text = '';
+
+                    // Intenta primero con UTF-8 (la codificación recomendada)
+                    try {
+                        const utf8Decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+                        text = utf8Decoder.decode(arrayBuffer);
+                        resolve(text);
+                    } catch (utf8Error) {
+                        // FIX: Cambiar console.error a console.log para evitar el falso error en la consola
+                        console.log('Fallo la decodificación UTF-8, intentando ISO-8859-1...');
+                        // Si falla, intenta con ISO-8859-1
+                        try {
+                            const isoDecoder = new TextDecoder('iso-8859-1', { fatal: true });
+                            text = isoDecoder.decode(arrayBuffer);
+                            resolve(text);
+                        } catch (isoError) {
+                            // FIX: Cambiar console.error a console.log para evitar el falso error en la consola
+                            console.log('Fallo la decodificación ISO-8859-1. El archivo no es compatible.', isoError);
+                            reject(new Error('No se pudo leer el archivo con las codificaciones soportadas.'));
+                        }
+                    }
+                };
+
+                reader.onerror = () => reject(new Error('Error al leer el archivo.'));
+                
+                // Se lee el archivo como ArrayBuffer para poder intentar varias codificaciones
+                reader.readAsArrayBuffer(file);
+            });
+        };
+
+        // FIX: Se actualiza la función para procesar el CSV
+        const processCSV = (csvText) => {
+            const oldDatabase = [...database]; // Guarda el estado actual para el undo
+            
+            const rows = csvText.split('\n').map(row => row.trim());
+            const filteredRows = rows.filter(row => row.length > 0);
+            
+            if (filteredRows.length === 0) {
+                showMessage('El archivo CSV está vacío o contiene solo líneas en blanco.', 'error');
+                return;
+            }
+
+            const headers = filteredRows[0].split(',').map(h => h.trim());
+            const dataRows = filteredRows.slice(1).map(row => row.split(',').map(cell => cell.trim()));
+
+            // Validación de cabeceras
+            const areHeadersValid = JSON.stringify(headers) === JSON.stringify(REQUIRED_HEADERS);
+            if (!areHeadersValid) {
+                showMessage(`Error de formato en el CSV. Se esperaban las cabeceras: ${REQUIRED_HEADERS.join(', ')}.`, 'error');
+                return;
+            }
+
+            const asesorMap = new Map();
+            database.forEach(asesor => asesorMap.set(asesor.Usuario, asesor));
+
+            let updatedCount = 0;
+            let addedCount = 0;
+
+            dataRows.forEach(row => {
+                if (row.length === REQUIRED_HEADERS.length) {
+                    const newAsesor = {};
+                    REQUIRED_HEADERS.forEach((header, i) => {
+                        newAsesor[header] = row[i];
+                    });
+                    
+                    if (asesorMap.has(newAsesor.Usuario)) {
+                        Object.assign(asesorMap.get(newAsesor.Usuario), newAsesor);
+                        updatedCount++;
+                    } else {
+                        database.push(newAsesor);
+                        addedCount++;
+                    }
+                }
+            });
+
+            recordAction({ type: 'csv-import', oldDatabase });
+            saveDatabase();
+            renderTable();
+            showMessage(`Datos importados con éxito. Se actualizaron ${updatedCount} registros y se añadieron ${addedCount} nuevos.`);
+        };
+
+        // Función para descargar la base de datos como un archivo CSV
+        const downloadCSV = () => {
+            const headers = REQUIRED_HEADERS.join(',');
+            const csvRows = database.map(asesor => {
+                return REQUIRED_HEADERS.map(header => {
+                    let value = asesor[header] || '';
+                    // Se asegura que los valores se envuelvan en comillas dobles y se escapen las comillas internas
+                    return `"${value.toString().replace(/"/g, '""')}"`;
+                }).join(',');
+            });
+            const csvContent = [headers, ...csvRows].join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'asesores_gestionados.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showMessage('El archivo CSV ha sido descargado.');
+        };
+
+        // Lógica de "deshacer"
+        const undoLastAction = () => {
+            if (history.length === 0) {
+                return;
+            }
+            
+            const lastAction = history.pop();
+            
+            switch (lastAction.type) {
+                case 'add':
+                    // Elimina el asesor que fue añadido
+                    database = database.filter(asesor => asesor.Usuario !== lastAction.asesor.Usuario);
+                    showMessage(`Se ha deshecho la adición del usuario "${lastAction.asesor.Usuario}".`, 'info');
+                    break;
+                case 'delete':
+                    // Vuelve a añadir el asesor que fue eliminado
+                    database.push(lastAction.asesor);
+                    showMessage(`Se ha deshecho la eliminación del usuario "${lastAction.asesor.Usuario}".`, 'info');
+                    break;
+                case 'edit':
+                    // Restaura los datos originales del asesor editado
+                    const asesorIndex = database.findIndex(a => a.Usuario === lastAction.oldAsesor.Usuario);
+                    if (asesorIndex !== -1) {
+                        Object.assign(database[asesorIndex], lastAction.oldAsesor);
+                        showMessage(`Se ha deshecho la edición del usuario "${lastAction.oldAsesor.Usuario}".`, 'info');
+                    }
+                    break;
+                case 'clear':
+                    // Restaura toda la base de datos que fue vaciada
+                    database = lastAction.data;
+                    showMessage('Se ha deshecho el vaciado de la tabla.', 'info');
+                    break;
+                case 'csv-import':
+                    // Restaura la base de datos al estado previo a la importación
+                    database = lastAction.oldDatabase;
+                    showMessage('Se ha deshecho la importación del archivo CSV.', 'info');
+                    break;
+            }
+            
+            saveDatabase();
+            renderTable();
+            updateUndoButtonState();
+        };
+
+        // Function to render the asesor view with their data
+        const renderAsesorView = (asesorData) => {
+            asesorViewTitle.textContent = `Bienvenido, ${asesorData.Nombre}`;
+            asesorDataContainer.innerHTML = ''; // Clear previous data
+
+            // Loop through the data and create a nice-looking display
+            REQUIRED_HEADERS.forEach(header => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'asesor-info-item';
+                itemDiv.innerHTML = `
+                    <div class="label">${header}:</div>
+                    <div class="value">${asesorData[header]}</div>
+                `;
+                asesorDataContainer.appendChild(itemDiv);
+            });
+            lucide.createIcons();
+        };
+
+        // Lógica de inicio de sesión
+        const handleLogin = () => {
+            const username = usernameInput.value.trim().toLowerCase();
+            loginMessage.textContent = ''; // Clear previous messages
+            
+            // First, load the database to check against existing users
+            loadDatabase();
+
+            // Check for admin login
+            if (username === 'admin') {
+                loginModal.classList.remove('visible');
+                appContainer.style.display = 'block';
+                appContainer.classList.add('visible');
+                renderTable();
+                updateUndoButtonState();
+                showMessage('Inicio de sesión como Administrador exitoso.', 'success');
+            } else {
+                // Check for asesor login
+                const asesorData = database.find(asesor => asesor.Usuario.toLowerCase() === username);
+                if (asesorData) {
+                    loginModal.classList.remove('visible');
+                    asesorView.style.display = 'block';
+                    asesorView.classList.add('visible');
+                    renderAsesorView(asesorData);
+                    showMessage(`Inicio de sesión como Asesor exitoso. Bienvenido, ${asesorData.Nombre}.`, 'success');
+                } else {
+                    loginMessage.textContent = 'Usuario incorrecto. El usuario "admin" o un usuario válido de la tabla.';
+                }
+            }
+        };
+
+        // Lógica de cierre de sesión
+        const handleLogout = () => {
+            // Save data before logging out to ensure persistence
+            saveDatabase();
+            
+            // Hide all views
+            appContainer.classList.remove('visible');
+            appContainer.style.display = 'none';
+            asesorView.classList.remove('visible');
+            asesorView.style.display = 'none';
+            
+            // Show login modal
+            loginModal.classList.add('visible');
+            
+            // Reset state and input fields
+            usernameInput.value = '';
+            loginMessage.textContent = '';
+            history = [];
+            updateUndoButtonState();
+        };
+
+        // INITIAL SETUP: Load data when the page first loads
+        window.onload = () => {
+            loadDatabase();
+        };
+
+        // Manejadores de eventos
+        loginBtn.addEventListener('click', handleLogin);
+        usernameInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                handleLogin();
+            }
+        });
+        undoBtn.addEventListener('click', undoLastAction);
+        importBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                // NEW: Llama a la nueva función de lectura con decodificación robusta
+                readCSVFile(file)
+                    .then(csvText => {
+                        processCSV(csvText);
+                    })
+                    .catch(error => {
+                        showMessage(error.message, 'error');
+                    })
+                    .finally(() => {
+                        // Reinicia el valor del input para permitir que el mismo archivo se cargue de nuevo
+                        event.target.value = null;
+                    });
+            }
+        });
+        exportBtn.addEventListener('click', downloadCSV);
+        clearAllBtn.addEventListener('click', () => showDeleteModal(null));
+        logoutBtn.addEventListener('click', handleLogout);
+        asesorLogoutBtn.addEventListener('click', handleLogout); // New event listener for the asesor view
+        
+        // Eventos del modal
+        addBtn.addEventListener('click', () => addModal.classList.add('visible'));
+        modalCancelBtn.addEventListener('click', () => {
+            addModal.classList.remove('visible');
+            addMessage.textContent = '';
+        });
+        modalSaveBtn.addEventListener('click', addNewUser);
+        
+        deleteCancelBtn.addEventListener('click', () => deleteModal.classList.remove('visible'));
+        deleteConfirmBtn.addEventListener('click', confirmDelete);
+        
+        // Evento para el campo de búsqueda (filtrado)
+        searchInput.addEventListener('input', renderTable);
+
+        // Eventos para las cabeceras de la tabla (ordenación)
+        tableHeaders.forEach(header => {
+            header.addEventListener('click', () => {
+                const field = header.dataset.field;
+                let direction;
+                if (!sortDirection[field]) {
+                    direction = 'asc';
+                } else if (sortDirection[field] === 'asc') {
+                    direction = 'desc';
+                } else {
+                    direction = undefined;
+                }
+                
+                if (direction) {
+                    database.sort((a, b) => {
+                        const valA = a[field].toString().toLowerCase();
+                        const valB = b[field].toString().toLowerCase();
+                        if (valA < valB) {
+                            return direction === 'asc' ? -1 : 1;
+                        }
+                        if (valA > valB) {
+                            return direction === 'asc' ? 1 : -1;
+                        }
+                        return 0;
+                    });
+                } else {
+                    // Restaura al orden original en lugar de cargar desde localStorage
+                    database = [...originalDatabase];
+                }
+                
+                sortDirection = { [field]: direction };
+                
+                renderTable();
+                if (direction) {
+                    showMessage(`Tabla ordenada por ${field} de forma ${direction === 'asc' ? 'ascendente' : 'descendente'}.`);
+                } else {
+                    showMessage('Ordenación desactivada. Volviendo al orden inicial.');
+                }
+            });
+        });
+        
+        lucide.createIcons();
+    </script>
+</body>
+</html>
